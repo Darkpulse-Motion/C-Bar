@@ -2207,7 +2207,59 @@ function handleAltClick(shortcut) {
     createFilterOnSelectedLayer(shortcut);
     return true;
   }
+  if (POSITION_CONSTRAINT_TYPES.indexOf(type) !== -1) {
+    return linkConstraintToSelectedPosition(shortcut, type);
+  }
   return false;
+}
+
+// Constraints whose output (a 2D point) is meant for a Position.
+var POSITION_CONSTRAINT_TYPES = ["componentConstraint", "boundingBoxConstraint"];
+
+// Alt + click with one layer selected: the constraint drives the layer's
+// Position, becomes its child, is named "<Layer>_Pos_<Node>" and selected.
+// Without a single layer selected: false (plain click).
+function linkConstraintToSelectedPosition(shortcut, type) {
+  var sel = api.getSelection() || [];
+  if (sel.length !== 1) {
+    return false;
+  }
+  var layerId = sel[0];
+  var hasPosition = false;
+  try { hasPosition = api.hasAttribute(layerId, "position"); } catch (e0) {}
+  if (!hasPosition) {
+    return false;
+  }
+  var layerName = layerId;
+  try { layerName = api.getNiceName(layerId); } catch (e1) {}
+  var nodeId = "";
+  try {
+    nodeId = api.create(type, shortcut.label);
+  } catch (e2) {
+    logStatus("Could not create '" + shortcut.label + "': " + e2);
+    return true;
+  }
+  var existing = "";
+  try { existing = api.getInConnection(layerId, "position"); } catch (e3) {}
+  if (existing) {
+    logStatus("'" + layerName + ".position' already has an input: " + shortcut.label + " created without linking it. Disconnect the Position first.");
+    api.select([nodeId]);
+    return true;
+  }
+  try { api.connect(nodeId, "out", layerId, "position"); } catch (e4) {}
+  var linked = "";
+  try { linked = String(api.getInConnection(layerId, "position") || ""); } catch (e5) {}
+  if (linked.indexOf(nodeId) !== 0) {
+    logStatus("'" + shortcut.label + "' could not be linked to '" + layerName + ".position': node created without linking it.");
+    api.select([nodeId]);
+    return true;
+  }
+  try { api.parent(nodeId, layerId); } catch (e6) {}
+  var name = layerName + "_" + shortAttributeName(layerId, "position") + "_" + shortcut.label;
+  try { api.rename(nodeId, name); } catch (e7) {}
+  api.select([nodeId]);
+  logStatus("Node created: " + name + " → " + layerName + ".position");
+  return true;
 }
 
 // targetId: the bar that receives the shortcut (this bar by default).
@@ -4468,6 +4520,8 @@ function createToolbarButton(shortcut) {
       "\nAlt + click with a layer selected: choose the colour to drive";
   } else if (isFilterType(altType)) {
     tip += "\nAlt + click with a layer selected: add it to the layer's filters";
+  } else if (POSITION_CONSTRAINT_TYPES.indexOf(altType) !== -1) {
+    tip += "\nAlt + click with a layer selected: drives its Position, as a child of the layer";
   } else if (canPickAttribute(shortcut)) {
     tip += "\nAlt + click with a layer selected: choose the attribute to drive";
   }

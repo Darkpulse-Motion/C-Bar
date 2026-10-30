@@ -57,6 +57,7 @@ With a layer (or an attribute) selected when you click a shortcut:
 | **Filters** (Alt + click) | Added to the layer's Filters, parented, named `Layer_Filter`. |
 | **Colour utilities** (Color Blend, Contrasting Color…) | Connected to the layer's Fill, parented, named `Layer_Node`. |
 | **Color Array** | Click: connected to the Fill (starting with its current colour). Shift + click: built from the active palette of the Color window; with a Color Array selected (or a layer coloured by one), its colours are replaced by the palette's instead. |
+| **Component Constraint**, **Bounding Box Constraint** (Alt + click) | Output connected to the layer's Position, parented, named `Layer_Pos_Node`, selected. |
 | **Duplicator**, Extrude | Selected layers added to Input Shapes and parented; named `Duplicator_Layer`. |
 | **Custom Shape** | Selected layer as Input Shape; named `Custom_Layer`. |
 | Sub-Mesh Bounding Box, Extract Sub-Meshes | Selected layer as Input Shape. |
