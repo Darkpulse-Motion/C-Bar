@@ -90,7 +90,7 @@ Select a layer and use **+ › Add Selected Layers as Rig…**. Choose what to i
 ### Settings panel (⚙)
 
 - **Shortcuts** of the bar selected below: drag to reorder (Shift / Cmd for several), double-click to rename, **…** to move to another page, edit an expression or a Shortcut as Button, or set the icon. The **1 2 3 4** selector above the list chooses the page shown.
-- **Add…**, **Spacer**, **Reset / Clear Bar**, **Hide page selector** (off by default).
+- **Add…**, **Spacer**, **Reset / Clear Bar**, **Visible Spacer** (a short grey line on the spacers, off by default), **Page Selector** (on by default).
 - **Bars**: click to edit, double-click to open, **…** for Open, Duplicate, Rename, Switch to Vertical / Horizontal, Export Bar, Delete.
 - **?**: credits, version and a link to this page.
 - **Bar…**: New Bar…, Import Bar…, Export Bar… (the bar selected in the list), Update Bars. **Config…**: Config Import, Config Export, Open Folder.

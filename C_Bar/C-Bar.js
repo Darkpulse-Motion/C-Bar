@@ -621,6 +621,7 @@ function syncCurrentBarFromDisk() {
     }
     currentBar.name = data.name || currentBar.name;
     currentBar.hidePages = data.hidePages === true;
+    currentBar.visibleSpacers = data.visibleSpacers === true;
     diskOrientation = data.orientation === "vertical" ? "vertical" : "horizontal";
     if (!showPageSelector()) {
       currentPage = 1;
@@ -684,6 +685,14 @@ function setBarProperty(id, key, value) {
     writeBarFile(bar);
   }
   onBarsChanged();
+}
+
+function getBarVisibleSpacers(id) {
+  if (id === currentBar.id) {
+    return currentBar.visibleSpacers === true;
+  }
+  var bar = readBarFile(id);
+  return !!bar && bar.visibleSpacers === true;
 }
 
 function getBarHidePages(id) {
@@ -4659,16 +4668,35 @@ function createSeparator(vertical) {
 }
 
 var SPACER_SIZE = 12;
+var SPACER_LINE_COLOR = "#7a7a7a";
+var SPACER_LINE_LENGTH = 16;
 
-function createSpacerWidget(vertical) {
-  var gap = new ui.Container();
-  if (vertical) {
-    gap.setFixedWidth(20);
-    gap.setFixedHeight(SPACER_SIZE);
-  } else {
-    gap.setFixedWidth(SPACER_SIZE);
-    gap.setFixedHeight(20);
+// withLine: "Visible Spacer" (per bar, off by default) draws a short grey
+// line across the middle of the spacers placed by the user. The line is
+// drawn in a ui.Draw of the spacer's own size: a Container with a layout
+// grows (the spacing changed), and the ui.Draw gets no background colour
+// (a theme colour showed as a dark square on the bar).
+function createSpacerWidget(vertical, withLine) {
+  var w = vertical ? 20 : SPACER_SIZE;
+  var h = vertical ? SPACER_SIZE : 20;
+  if (withLine) {
+    try {
+      var d = new ui.Draw();
+      d.setSize(w, h);
+      var line = new cavalry.Path();
+      var half = SPACER_LINE_LENGTH / 2;
+      if (vertical) {
+        line.addRect(w / 2 - half, h / 2 - 1, w / 2 + half, h / 2 + 1); // addRect(fromX, fromY, toX, toY)
+      } else {
+        line.addRect(w / 2 - 1, h / 2 - half, w / 2 + 1, h / 2 + half);
+      }
+      d.addPath(line.toObject(), { color: SPACER_LINE_COLOR });
+      return d;
+    } catch (eDraw) {}
   }
+  var gap = new ui.Container();
+  gap.setFixedWidth(w);
+  gap.setFixedHeight(h);
   return gap;
 }
 
@@ -4689,7 +4717,7 @@ function fillLayout(layout, vertical) {
   var shown = visibleShortcuts();
   for (var i = 0; i < shown.length; i++) {
     if (shown[i].kind === "spacer") {
-      layout.add(centeredCell(vertical, createSpacerWidget(vertical)));
+      layout.add(centeredCell(vertical, createSpacerWidget(vertical, currentBar.visibleSpacers === true)));
     } else {
       layout.add(centeredCell(vertical, barItem(createToolbarButton(shown[i]))));
     }
@@ -4709,8 +4737,8 @@ function fillLayout(layout, vertical) {
   }
 }
 
-// "Hide page selector" (per bar, off by default). Always shown in Edit
-// Layout mode (drop targets).
+// "Page Selector" in Settings (per bar, on by default; stored as hidePages).
+// Always shown in Organize Layout (drop targets).
 function showPageSelector() {
   return editMode || currentBar.hidePages !== true;
 }
@@ -5772,7 +5800,8 @@ function openNewBarDialog() {
 var managerContainer = null;
 var managerList = null;
 var resetBtn = null;
-var hidePagesCheck = null;
+var hidePagesCheck = null; // "Page Selector": checked = shown
+var visibleSpacersCheck = null;
 var updatingPagesCheck = false;
 var barsList = null;
 var editedBarId = currentBar.id;
@@ -5886,7 +5915,8 @@ function onBarsChanged() {
   }
   resetBtn.setText(editedBarId === "default" ? "Reset" : "Clear Bar");
   updatingPagesCheck = true;
-  hidePagesCheck.setValue(getBarHidePages(editedBarId));
+  hidePagesCheck.setValue(!getBarHidePages(editedBarId));
+  visibleSpacersCheck.setValue(getBarVisibleSpacers(editedBarId));
   updatingPagesCheck = false;
   managerList.setModel(buildManagerModel());
   barsList.setModel(buildBarsModel());
@@ -6064,12 +6094,19 @@ function openManager() {
         });
       }
     };
-    hidePagesCheck = new ui.Checkbox(false);
+    hidePagesCheck = new ui.Checkbox(true);
     hidePagesCheck.onValueChanged = function () {
       if (updatingPagesCheck) {
         return;
       }
-      setBarProperty(editedBarId, "hidePages", hidePagesCheck.getValue());
+      setBarProperty(editedBarId, "hidePages", !hidePagesCheck.getValue());
+    };
+    visibleSpacersCheck = new ui.Checkbox(false);
+    visibleSpacersCheck.onValueChanged = function () {
+      if (updatingPagesCheck) {
+        return;
+      }
+      setBarProperty(editedBarId, "visibleSpacers", visibleSpacersCheck.getValue());
     };
     var spacerBtn = new ui.Button("Spacer");
     spacerBtn.onClick = function () {
@@ -6078,7 +6115,9 @@ function openManager() {
     var shortcutButtons = new ui.HLayout();
     shortcutButtons.add(addBtn, spacerBtn, resetBtn);
     shortcutButtons.addStretch();
-    shortcutButtons.add(hidePagesCheck, new ui.Label("Hide page selector"));
+    shortcutButtons.add(visibleSpacersCheck, new ui.Label("Visible Spacer"));
+    shortcutButtons.addSpacing(12);
+    shortcutButtons.add(hidePagesCheck, new ui.Label("Page Selector"));
 
     // --- Bars ---
     barsList = new ui.List();
@@ -6468,6 +6507,9 @@ function importBar() {
   }
   if (pack.bar.hidePages === true) {
     setBarProperty(bar.id, "hidePages", true);
+  }
+  if (pack.bar.visibleSpacers === true) {
+    setBarProperty(bar.id, "visibleSpacers", true);
   }
   logStatus("Bar imported as \"" + name + "\" from " + path);
 }

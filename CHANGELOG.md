@@ -5,6 +5,10 @@
 ### Added
 - **Component Constraint** and **Bounding Box Constraint**: Alt + click with a layer selected links the constraint's output to the layer's **Position**, puts it under the layer, names it `<Layer>_Pos_<Node>` (e.g. `Rectangle_Pos_Component Constraint`) and selects it. Without a layer selected, Alt + click creates the node as a plain click does.
 
+### Changed
+- Settings: *Hide page selector* becomes **Page Selector** (checked = the 1 2 3 4 selector is shown, as by default); bars that hid it keep it hidden.
+- Settings: new **Visible Spacer** option (per bar, off by default): the spacers of the bar show a short grey line, to separate groups of buttons.
+
 ## v0.9.6 — 2026-10-30 (beta)
 
 ### Added
